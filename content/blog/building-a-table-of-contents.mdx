@@ -1,0 +1,111 @@
+---
+title: Building a Table of Contents in Next.js
+description: A walkthrough of markdown rendering, syntax highlighting, and generating a table of contents for MDX blog posts.
+image: /images/blog/blog-post-1.jpg
+date: "2023-02-10"
+authors:
+  - shadcn
+---
+
+<Callout>
+  This post demonstrates the blog's markdown rendering, syntax highlighting, and
+  the new **table of contents** that tracks the heading you're currently
+  reading. Scroll through the sections and watch the sidebar on the right.
+</Callout>
+
+Writing long-form content is only pleasant when readers can find their way
+around. A good table of contents (TOC) turns a wall of text into something you
+can skim, jump through, and share. In this post we'll look at how the pieces fit
+together.
+
+## Rendering markdown
+
+Posts are authored in [MDX](https://mdxjs.com/) and compiled with
+[Contentlayer](https://contentlayer.dev/). Each `.mdx` file in `content/blog`
+becomes a strongly-typed `Post` document that we can import anywhere:
+
+```tsx
+import { allPosts } from "contentlayer/generated"
+
+const post = allPosts.find((post) => post.slugAsParams === slug)
+```
+
+Because the content is just markdown, you get all the usual elements for free —
+**bold text**, _italics_, `inline code`, [links](https://tailwindcss.com),
+lists, and block quotes:
+
+> Typography is pretty important if you don't want your stuff to look like
+> trash. Make it good, then it won't be bad.
+
+### Lists and tables
+
+Ordered and unordered lists render out of the box:
+
+1. Author the post in MDX.
+2. Contentlayer compiles it to typed data.
+3. Next.js renders it as a static page.
+
+GitHub Flavored Markdown adds tables via `remark-gfm`:
+
+| Feature             | Plugin               |
+| ------------------- | -------------------- |
+| Slugged headings    | `rehype-slug`        |
+| Syntax highlighting | `rehype-pretty-code` |
+| Table of contents   | `mdast-util-toc`     |
+
+## Syntax highlighting
+
+Code blocks are highlighted at build time with
+[`rehype-pretty-code`](https://rehype-pretty.pages.dev/), which uses Shiki under
+the hood. No client-side JavaScript is shipped for highlighting — the colors are
+baked into the HTML.
+
+```ts
+export async function getTableOfContents(
+  content: string
+): Promise<TableOfContents> {
+  const result = await remark().use(getToc).process(content)
+
+  return result.data
+}
+```
+
+You can highlight specific lines or words to draw attention to a change:
+
+```js
+function greet(name) {
+  console.log(`Hello, ${name}!`)
+}
+
+greet("Taxonomy")
+```
+
+## Generating the table of contents
+
+The TOC is built from the raw markdown by walking its heading tree with
+`mdast-util-toc`. On the page we pass the post body to `getTableOfContents` and
+render the result in a sticky sidebar:
+
+```tsx
+const toc = await getTableOfContents(post.body.raw)
+
+return (
+  <div className="hidden text-sm xl:block">
+    <div className="sticky top-16">
+      <DashboardTableOfContents toc={toc} />
+    </div>
+  </div>
+)
+```
+
+### Highlighting the active section
+
+An `IntersectionObserver` watches each heading and marks the corresponding TOC
+entry as active while it scrolls into view, so readers always know where they
+are in the article.
+
+## Wrapping up
+
+With markdown rendering, syntax highlighting, and a table of contents in place,
+long posts become far easier to navigate. Try resizing the window — the TOC
+appears on wide screens and gracefully hides on smaller ones.

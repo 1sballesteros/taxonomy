@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { allAuthors, allPosts } from "contentlayer/generated"
 
+import { getTableOfContents } from "@/lib/toc"
 import { Mdx } from "@/components/mdx-components"
 
 import "@/styles/mdx.css"
@@ -12,6 +13,7 @@ import { env } from "@/env.mjs"
 import { absoluteUrl, cn, formatDate } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { Icons } from "@/components/icons"
+import { DashboardTableOfContents } from "@/components/toc"
 
 interface PostPageProps {
   params: {
@@ -94,6 +96,8 @@ export default async function PostPage({ params }: PostPageProps) {
     allAuthors.find(({ slug }) => slug === `/authors/${author}`)
   )
 
+  const toc = await getTableOfContents(post.body.raw)
+
   return (
     <article className="container relative max-w-3xl py-6 lg:py-10">
       <Link
@@ -106,6 +110,11 @@ export default async function PostPage({ params }: PostPageProps) {
         <Icons.chevronLeft className="mr-2 h-4 w-4" />
         See all posts
       </Link>
+      <div className="absolute right-[-260px] top-14 hidden w-[220px] xl:block">
+        <div className="sticky top-16 max-h-[calc(var(--vh)-4rem)] overflow-y-auto">
+          <DashboardTableOfContents toc={toc} />
+        </div>
+      </div>
       <div>
         {post.date && (
           <time
